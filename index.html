@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CPU Master - Juego de Estudio</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --accent-color: #38bdf8;
+      --correct-color: #22c55e;
+      --wrong-color: #ef4444;
+      --text-color: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .game-container {
+      background-color: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      width: 100%;
+      max-width: 680px;
+      padding: 30px;
+      box-sizing: border-box;
+      border: 1px solid #334155;
+    }
+
+    .header {
+      text-align: center;
+      border-bottom: 2px solid #334155;
+      padding-bottom: 20px;
+      margin-bottom: 25px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      color: var(--accent-color);
+    }
+
+    .header p {
+      margin: 5px 0 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      font-weight: bold;
+      color: var(--accent-color);
+    }
+
+    .progress-bar {
+      height: 8px;
+      background-color: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 25px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent-color);
+      transition: width 0.3s ease;
+    }
+
+    .question-title {
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    .option-btn {
+      background-color: #334155;
+      color: var(--text-color);
+      border: 2px solid transparent;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background-color: #475569;
+      border-color: var(--accent-color);
+    }
+
+    .option-btn.correct {
+      background-color: rgba(34, 197, 94, 0.2);
+      border-color: var(--correct-color);
+      color: #4ade80;
+    }
+
+    .option-btn.wrong {
+      background-color: rgba(239, 68, 68, 0.2);
+      border-color: var(--wrong-color);
+      color: #f87171;
+    }
+
+    .feedback-box {
+      background-color: #0f172a;
+      border-left: 4px solid var(--accent-color);
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .next-btn {
+      background-color: var(--accent-color);
+      color: #0f172a;
+      font-weight: bold;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      float: right;
+      transition: opacity 0.2s ease;
+    }
+
+    .next-btn:hover {
+      opacity: 0.9;
+    }
+
+    .results-screen {
+      text-align: center;
+    }
+
+    .results-screen h2 {
+      font-size: 2rem;
+      color: var(--accent-color);
+    }
+
+    .score-badge {
+      font-size: 3rem;
+      font-weight: bold;
+      margin: 20px 0;
+      color: var(--correct-color);
+    }
+
+    .restart-btn {
+      background-color: var(--accent-color);
+      color: #0f172a;
+      font-weight: bold;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      margin-top: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  <div class="header">
+    <h1>🎮 CPU Master Taller Simulator</h1>
+    <p>Demuestra tus conocimientos sobre procesadores y resolución de averías</p>
+  </div>
+
+  <div id="quiz-screen">
+    <div class="stats-bar">
+      <span id="question-count">Pregunta 1/8</span>
+      <span id="score-count">Puntos: 0</span>
+    </div>
+
+    <div class="progress-bar">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+
+    <div id="question-text" class="question-title">Cargando pregunta...</div>
+
+    <div id="options-container" class="options-grid"></div>
+
+    <div id="feedback-container" class="feedback-box hidden"></div>
+
+    <button id="next-btn" class="next-btn hidden" onclick="nextQuestion()">Siguiente ➔</button>
+  </div>
+
+  <div id="results-screen" class="results-screen hidden">
+    <h2>¡Diagnóstico Finalizado!</h2>
+    <p>Has completado el entrenamiento de taller informático.</p>
+    <div id="final-score" class="score-badge">0 / 8</div>
+    <p id="rank-text" style="font-size: 1.2rem; font-weight: bold;"></p>
+    <button class="restart-btn" onclick="restartGame()">Volver a Jugar 🔄</button>
+  </div>
+</div>
+
+<script>
+  const quizData = [
+    {
+      question: "1. En la estructura del Modelo Von Neumann, ¿cuál es la función de la Unidad de Control (UC)? [1]",
+      options: [
+        "A) Realizar las operaciones matemáticas y comparaciones lógicas [1].",
+        "B) Es la 'jefa de obra': lee la siguiente instrucción de la RAM, la traduce y da órdenes eléctricas [1].",
+        "C) Guardar temporalmente los datos en casillas de memoria dentro de la CPU [1]."
+      ],
+      correct: 1,
+      explanation: "<b>¡Correcto!</b> La Unidad de Control (UC) lee e interpreta instrucciones enviando órdenes al resto de componentes. La ALU es la calculadora y los Registros guardan datos temporales [1]."
+    },
+    {
+      question: "2. Un cliente trae un procesador Intel Core i5-13400F y la pantalla no da vídeo al conectar el cable a la placa base. ¿Por qué ocurre esto? [3, 9]",
+      options: [
+        "A) La letra 'F' indica que NO tiene gráficos integrados (iGPU), requiriendo gráfica dedicada PCIe [3, 9].",
+        "B) La letra 'F' significa que el procesador está defectuoso de fábrica [3].",
+        "C) Ha faltado hacer overclocking en la BIOS [3, 10]."
+      ],
+      correct: 0,
+      explanation: "<b>¡Correcto!</b> En procesadores Intel, el sufijo <b>F</b> advierte que carece de gráficos integrados, por lo que es obligatorio conectar el monitor a una tarjeta gráfica dedicada en la ranura PCIe [3, 9]."
+    },
+    {
+      question: "3. ¿En qué consiste la regla sagrada ZIF (Zero Insertion Force) al montar una CPU en el zócalo? [11]",
+      options: [
+        "A) Hay que hacer presión fuerte con el pulgar para apretar los pines [11].",
+        "B) La CPU debe caer suavemente por su propio peso sin forzar ni empujar jamás hacia abajo [11].",
+        "C) Se debe usar pegamento de contacto antes de bajar la palanca [11]."
+      ],
+      correct: 1,
+      explanation: "<b>¡Correcto!</b> Con el mecanismo ZIF, si el procesador no entra solo por gravedad, jamás debe presionarse, ya que se doblarán o partirán los pines de forma irreversible [11]."
+    },
+    {
+      question: "4. Un usuario afirma que un procesador de 4.5 GHz antiguo rinde más que uno moderno de 3.5 GHz. ¿Cuál es la fórmula real del rendimiento? [5]",
+      options: [
+        "A) Rendimiento Total = Frecuencia (GHz) ÷ Número de Núcleos [5].",
+        "B) Rendimiento Total = Frecuencia (GHz) × IPC (Instrucciones Por Ciclo) [5].",
+        "C) Rendimiento Total = Consumo (TDP en W) × Nanómetros [5, 12]."
+      ],
+      correct: 1,
+      explanation: "<b>¡Correcto!</b> La frecuencia sola no determina la potencia. El rendimiento real depende de multiplicar la Frecuencia (GHz) por el IPC (Instrucciones por ciclo), el cual es mucho mayor en procesadores modernos [5]."
+    },
+    {
+      question: "5. ¿Cómo se reconoce un encapsulado de tipo PGA (Pin Grid Array) en el taller? [2]",
+      options: [
+        "A) La parte inferior del chip está llena de cientos de pines metálicos dorados [2].",
+        "B) La base del procesador es totalmente plana y los pines están en el zócalo de la placa base [2].",
+        "C) Viene soldado de fábrica directamente con bolitas de estaño sin zócalo [2]."
+      ],
+      correct: 0,
+      explanation: "<b>¡Correcto!</b> PGA lleva los pines en el propio procesador (como AMD Socket AM4). LGA lleva los pines en la placa base y BGA viene soldado sin zócalo [2]."
+    },
+    {
+      question: "6. ¿Por qué es muy peligroso aplicar Metal Líquido (Galio puro) como pasta térmica sin precaución? [8]",
+      options: [
+        "A) Porque es un aislante térmico que sobrecalienta el PC al instante [8].",
+        "B) Porque destruye el silicio de forma inmediata [8].",
+        "C) Porque conduce la electricidad al 100% (riesgo de cortocircuito) y corroe químicamente el aluminio [8]."
+      ],
+      correct: 2,
+      explanation: "<b>¡Correcto!</b> El Metal Líquido conduce la corriente eléctrica (una sola gota desbordada arruina la placa) y destruye de forma irreversible los disipadores con base de aluminio [8]."
+    },
+    {
+      question: "7. ¿Qué sucede si la CPU alcanza temperaturas extremas de 95°C o 100°C debido a una mala refrigeración? [13, 14]",
+      options: [
+        "A) El procesador activa el Thermal Throttling, reduciendo drásticamente su velocidad y voltaje para no quemarse [13, 14].",
+        "B) La CPU duplica la velocidad del reloj para acabar antes la tarea [13, 15].",
+        "C) Aumenta automáticamente el caudal de pasta térmica desde el IHS [8, 16]."
+      ],
+      correct: 0,
+      explanation: "<b>¡Correcto!</b> El <b>Thermal Throttling</b> (Estrangulamiento Térmico) es un mecanismo de defensa que baja el rendimiento de la CPU para evitar un fallo catastrófico por calor [13, 14]."
+    },
+    {
+      question: "8. Al montar un PC nuevo, los ventiladores giran pero hay pantalla negra y el LED de CPU encendido en rojo. ¿Cómo lo resuelves sin usar otra CPU? [6]",
+      options: [
+        "A) Cambiando la fuente de alimentación por una de mayor potencia [6].",
+        "B) Usando el botón BIOS Flashback con un pendrive en FAT32 para actualizar la BIOS a una versión compatible [6].",
+        "C) Limpiando la superficie del disipador con alcohol isopropílico [17]."
+      ],
+      correct: 1,
+      explanation: "<b>¡Correcto!</b> Cuando la BIOS de fábrica no reconoce la generación de la CPU, la función BIOS Flashback (o Q-Flash Plus) permite actualizar la BIOS sin tener instalados procesador ni memoria RAM [6]."
+    }
+  ];
+
+  let currentQuestion = 0;
+  let score = 0;
+
+  function loadQuestion() {
+    const q = quizData[currentQuestion];
+    document.getElementById("question-count").innerText = `Pregunta ${currentQuestion + 1}/${quizData.length}`;
+    document.getElementById("score-count").innerText = `Puntos: ${score}`;
+    document.getElementById("progress-fill").style.width = `${((currentQuestion) / quizData.length) * 100}%`;
+    document.getElementById("question-text").innerText = q.question;
+    
+    const optionsContainer = document.getElementById("options-container");
+    optionsContainer.innerHTML = "";
+    
+    document.getElementById("feedback-container").classList.add("hidden");
+    document.getElementById("next-btn").classList.add("hidden");
+
+    q.options.forEach((opt, index) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.innerText = opt;
+      btn.onclick = () => selectOption(index);
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  function selectOption(selectedIndex) {
+    const q = quizData[currentQuestion];
+    const buttons = document.querySelectorAll(".option-btn");
+    
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.correct) {
+        btn.classList.add("correct");
+      } else if (idx === selectedIndex) {
+        btn.classList.add("wrong");
+      }
+    });
+
+    const feedback = document.getElementById("feedback-container");
+    feedback.classList.remove("hidden");
+    
+    if (selectedIndex === q.correct) {
+      score++;
+      document.getElementById("score-count").innerText = `Puntos: ${score}`;
+      feedback.innerHTML = `✅ ${q.explanation}`;
+    } else {
+      feedback.innerHTML = `❌ <b>Incorrecto.</b> ${q.explanation}`;
+    }
+
+    document.getElementById("next-btn").classList.remove("hidden");
+  }
+
+  function nextQuestion() {
+    currentQuestion++;
+    if (currentQuestion < quizData.length) {
+      loadQuestion();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    document.getElementById("quiz-screen").classList.add("hidden");
+    const resultsScreen = document.getElementById("results-screen");
+    resultsScreen.classList.remove("hidden");
+    
+    document.getElementById("final-score").innerText = `${score} / ${quizData.length}`;
+    
+    const rankText = document.getElementById("rank-text");
+    if (score === quizData.length) {
+      rankText.innerText = "🏆 ¡Rango: Ingeniero de Sistemas CPU Master! Nivel perfecto.";
+      rankText.style.color = "#22c55e";
+    } else if (score >= 5) {
+      rankText.innerText = "🛠️ Rango: Técnico de Soporte Avanzado. ¡Buen trabajo!";
+      rankText.style.color = "#38bdf8";
+    } else {
+      rankText.innerText = "📚 Rango: Aprendiz de Taller. Conviene repasar la teoría de los componentes.";
+      rankText.style.color = "#ef4444";
+    }
+  }
+
+  function restartGame() {
+    currentQuestion = 0;
+    score = 0;
+    document.getElementById("results-screen").classList.add("hidden");
+    document.getElementById("quiz-screen").classList.remove("hidden");
+    loadQuestion();
+  }
+
+  // Iniciar juego
+  loadQuestion();
+</script>
+</body>
+</html>
